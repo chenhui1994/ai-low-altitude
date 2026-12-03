@@ -1,38 +1,57 @@
 # 架构与重构路线
 
-## 分层边界
+## 当前目录结构
 
 ```text
 beidou_grid/
-  domain/          领域模型、网格规则、编码规则、领域异常（纯 Python）
-  application/     用例编排、配置校验、任务流程
-  infrastructure/ 算法适配器、GeoPandas/数据库/OBJ 等外部实现
-  presentation/   桌面 UI 适配（PySide6）
+  domain/
+    config.py             # 2D/3D 配置模型与校验
+    specification.py      # 网格层级、尺寸、编码长度、高度分辨率等领域规格
+    errors.py             # 领域异常
+  algorithms/
+    grid_codes.py         # 纯 Python 编码、位置计算和网格边界算法
+  application/
+    generation_service.py # 生成用例编排与配置校验
+  infrastructure/
+    legacy_engine_adapter.py # 兼容旧生成引擎的适配器
+    spatial_store.py      # SpatiaLite/PostGIS 持久化
+  presentation/
+    # 桌面 UI 适配目标目录
+
+ui/                       # 现有 PySide6 界面（逐步迁移）
+beidou_params.py           # 旧配置导入兼容门面
+beidou_grid_engine.py      # 2D 空间数据生成兼容入口
+beidou_3d_engine.py        # 3D OBJ/MTL 生成入口
 ```
 
-## 依赖方向
+## 依赖规则
 
-- `domain` 不依赖其他项目层、Qt、数据库或 GIS 库。
-- `application` 依赖领域层，通过注入的算法接口调用实现。
-- `infrastructure` 实现应用层所需的算法/存储能力。
-- `presentation` 只负责采集参数、展示进度和结果，通过应用层执行用例。
-- 兼容性入口文件在迁移完成前保留，避免破坏已有启动方式和外部调用。
+- `domain` 只依赖 Python 标准库和领域规格，不依赖 Qt、GeoPandas、数据库驱动。
+- `algorithms` 只负责可复用的网格编码和位置计算，不负责 UI、空间数据库或文件写入。
+- `application` 负责用例编排，通过注入的生成器调用算法/引擎。
+- `infrastructure` 负责数据库、文件格式和旧引擎适配。
+- `presentation` 负责用户交互，通过应用层发起任务。
+- 根目录旧模块暂时保留为兼容入口，后续迁移完成后再考虑弃用。
 
-## 迁移阶段
+## 本轮已完成
 
-1. 建立分层包结构、应用用例和自动化测试入口（本次）。
-2. 将网格编码、层级参数、空间范围计算迁入 `domain`，并以标准文档中的向量/边界案例建立回归测试。
-3. 将 2D/3D 生成流程拆为算法服务与输出端口，数据库、OBJ/MTL 写出迁入 `infrastructure`。
-4. 将 Qt 面板、线程与应用服务解耦；UI 不再直接导入算法引擎。
-5. 完成旧入口兼容、性能/集成测试后再逐步弃用旧模块。
+1. 将 2D/3D 配置模型迁入 `domain/config.py`，根目录 `beidou_params.py` 改为兼容导入门面。
+2. 将层级尺寸、子分划数、编码长度、高度分辨率和层级标签迁入 `domain/specification.py`。
+3. 将编码字符集、Level 1-10 编码、经纬度定位、完整网格编码和边界计算迁入 `algorithms/grid_codes.py`。
+4. 2D 网格引擎改为调用纯算法模块；3D 引擎不再从 2D 引擎导入编码逻辑。
+5. 将 PostGIS/SpatiaLite 写入和 PostGIS 连接检测迁入 `infrastructure/spatial_store.py`。
+6. 2D 网格引擎保留空间网格构建与生成流程，并通过基础设施层完成持久化。
+7. 旧配置模块保留兼容导入路径，避免现有脚本和 UI 一次性失效。
 
-## 质量门禁
+## 后续重构
 
-- 单元测试：领域规则与应用用例，不需要 Qt 或数据库。
-- 集成测试：GIS 依赖、SpatiaLite/PostGIS 与 OBJ/MTL 输出。
-- 回归测试：编码边界、跨经纬度/赤道、层级父子关系、网格覆盖和高度切片。
-- 标准符合性需以 GB/T 39409-2020 原文及可复现测试向量验证；不能仅凭函数命名认定符合标准。
+1. 将 2D/3D 空间生成流程进一步拆成纯几何算法、批处理策略和输出端口。
+2. 抽象统一的网格生成结果模型，避免 UI Worker 自行解释 GeoDataFrame 和字典结构。
+3. 将 OBJ/MTL 写出逻辑拆成独立 3D 文件存储适配器。
+4. 将 Qt 面板、线程和结果展示逐步迁入 `presentation`，让 UI 只依赖应用服务。
+5. 将数据库连接配置与凭据管理独立，移除代码中的默认明文数据库密码。
+6. 建立 GB/T 39409-2020 标准向量、边界条件、2D/3D 回归和数据库集成测试。
 
-## 当前兼容策略
+## 质量与标准说明
 
-现有 `beidou_params.py`、`beidou_grid_engine.py`、`beidou_3d_engine.py` 暂时保留。新应用服务通过适配器调用旧引擎，后续按模块迁移并保持旧入口可用。
+本轮按用户要求只提交代码，不执行测试、编译或构建。因此不能据此宣称运行正确或测试通过。网格算法是否符合 GB/T 39409-2020，仍需基于标准原文和可复现测试向量验证。
