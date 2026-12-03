@@ -9,8 +9,8 @@ import traceback
 
 from PySide6.QtCore import QObject, QThread, Signal, Slot
 
-from beidou_3d_engine import generate_3d_grid
-from beidou_grid_engine import generate_2d_grid
+from beidou_grid.application.generation_service import GenerationService
+from beidou_grid.infrastructure.legacy_engine_adapter import generate_2d, generate_3d
 
 
 class GenerationWorker(QObject):
@@ -39,13 +39,14 @@ class GenerationWorker(QObject):
     def run(self):
         """在主线程中通过信号触发，在 QThread 中执行"""
         try:
+            service = GenerationService(generate_2d, generate_3d)
+            def on_progress(pct, msg):
+                self.progress.emit(pct, msg)
+
             if self._type == "2d":
                 results_by_level = {}
-                def on_progress(pct, msg):
-                    self.progress.emit(pct, msg)
-
-                gdfs = generate_2d_grid(
-                    self._config,
+                gdfs = service.execute(
+                    "2d", self._config,
                     progress_callback=on_progress,
                     stop_event=self._stop_event,
                 )
@@ -75,11 +76,8 @@ class GenerationWorker(QObject):
                 self.finished.emit(results_by_level)
 
             elif self._type == "3d":
-                def on_progress(pct, msg):
-                    self.progress.emit(pct, msg)
-
-                results = generate_3d_grid(
-                    self._config,
+                results = service.execute(
+                    "3d", self._config,
                     progress_callback=on_progress,
                     stop_event=self._stop_event,
                 )
