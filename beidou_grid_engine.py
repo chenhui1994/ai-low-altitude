@@ -31,8 +31,8 @@ from beidou_grid.algorithms.grid_codes import (
     _extract_col_row_from_code,
 )
 
-from beidou_params import (
-    BeiDou2DConfig,
+from beidou_grid.domain.config import BeiDou2DConfig
+from beidou_grid.domain.specification import (
     LEVEL_SIZES,
     LEVEL_SUBDIVISIONS,
     LEVEL_LABELS,
