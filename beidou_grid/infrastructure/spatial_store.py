@@ -67,19 +67,6 @@ def _write_gdf_to_spatialite(gdf, output_path, layer_name, is_first=False):
     else:
         gdf.to_file(output_path, driver="SQLite", layer=layer_name, mode="a", SPATIALITE="YES")
 
-def _write_gdf_to_spatialite(gdf, output_path, layer_name, is_first=False):
-    """将 GeoDataFrame 写入 SpatiaLite（首次创建/后续追加）"""
-    if gdf.empty:
-        return
-    gdf = gdf.copy()
-    gdf["level"] = gdf["level"].astype(int)
-    gdf["col_idx"] = gdf["col_idx"].astype(int)
-    gdf["row_idx"] = gdf["row_idx"].astype(int)
-    if is_first and (not os.path.exists(output_path)):
-        gdf.to_file(output_path, driver="SQLite", layer=layer_name, SPATIALITE="YES")
-    else:
-        gdf.to_file(output_path, driver="SQLite", layer=layer_name, mode="a", SPATIALITE="YES")
-
 def write_to_spatialite(gdfs, config, skip_levels=None):
     """将所有级别的 GeoDataFrame 写入 SpatiaLite 数据库。
     skip_levels: 已在流式生成中写入的级别集合，跳过不重复写入。
@@ -111,9 +98,6 @@ def write_to_spatialite(gdfs, config, skip_levels=None):
             gdf.to_file(output_path, driver="SQLite", layer=layer_name, SPATIALITE="YES")
         else:
             gdf.to_file(output_path, driver="SQLite", layer=layer_name, mode="a", SPATIALITE="YES")
-
-
-# ============================================================
 # 主入口函数
 # ============================================================
 
