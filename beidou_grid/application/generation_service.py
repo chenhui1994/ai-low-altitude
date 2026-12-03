@@ -17,7 +17,7 @@ class GenerationService:
     def execute(self, generation_type: str, config: Any, progress_callback=None, stop_event=None):
         errors = config.validate()
         if errors:
-            raise ConfigurationError("\\n".join(errors))
+            raise ConfigurationError("\n".join(errors))
         if generation_type == "2d":
             generator = self._generate_2d
         elif generation_type == "3d":
