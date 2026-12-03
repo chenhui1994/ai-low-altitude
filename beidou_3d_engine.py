@@ -14,13 +14,9 @@ import threading
 
 from pyproj import Transformer
 
-from beidou_params import (
-    BeiDou3DConfig,
-    BeiDou2DConfig,
-    LEVEL_SIZES,
-    LEVEL_LABELS,
-)
-from beidou_grid_engine import (
+from beidou_grid.domain.config import BeiDou3DConfig, BeiDou2DConfig
+from beidou_grid.domain.specification import LEVEL_SIZES, LEVEL_LABELS
+from beidou_grid.algorithms.grid_codes import (
     encode_level1,
     encode_level2,
     encode_level3,
