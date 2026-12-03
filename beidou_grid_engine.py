@@ -11,13 +11,11 @@
 import math
 import os
 import threading
-from urllib.parse import quote_plus
 
 import geopandas as gpd
 import numpy as np
 import pandas as pd
 from shapely.geometry import box
-from sqlalchemy import create_engine, text
 
 from beidou_grid.infrastructure.spatial_store import (
     write_to_postgis,
